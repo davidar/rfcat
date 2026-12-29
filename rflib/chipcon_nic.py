@@ -1123,7 +1123,9 @@ class NICxx11(USBDongle):
         waitlen = len(data)
         waitlen += repeat * (len(data) - offset)
         wait = USB_TX_WAIT * ((waitlen // RF_MAX_TX_BLOCK) + 1)
-        self.send(APP_NIC, NIC_XMIT, b"%s" % struct.pack("<HHH",len(data),repeat,offset)+data, wait=wait)
+        retval, ts = self.send(APP_NIC, NIC_XMIT, b"%s" % struct.pack("<HHH",len(data),repeat,offset)+data, wait=wait)
+        # the dongle's answer, as RFxmitLong reads it: 1 once the frame has gone out, else an RC_* error code
+        return struct.unpack(b"<B", retval[0:1])[0] if retval else None
 
     def RFxmitLong(self, data, doencoding=True):
         # encode, if necessary

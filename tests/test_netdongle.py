@@ -43,6 +43,21 @@ class NetDongleTests(unittest.TestCase):
         self.assertEqual(peer.seen[0], bytes([APP_SYSTEM, SYS_CMD_PING, 200, 0]) + payload)
         self.assertEqual(d.getDebugCodes(), (0, 0))
 
+    def test_rfxmit_returns_the_dongles_answer(self):
+        from rflib.netdongle import NetRfCat
+        from rflib.const import APP_NIC, NIC_XMIT
+
+        class Busy(Responder):
+            def run(self):
+                while True:
+                    msg, peer = self.sock.recvfrom(65536)
+                    self.sock.sendto(b'@' + bytes([APP_NIC, NIC_XMIT, 1, 0, 0xfe]), peer)
+
+        peer = Busy()
+        peer.start()
+        d = NetRfCat(host='127.0.0.1', port=peer.port, safemode=True)
+        self.assertEqual(d.RFxmit(b'HALLO'), 0xfe)       # RC_TEMP_ERR_BUFFER_NOT_AVAILABLE: retry
+
     def test_environment_switch(self):
         import subprocess, sys
         out = subprocess.check_output([sys.executable, '-c', 'import rflib; print(rflib.RfCat.__name__)'],
