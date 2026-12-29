@@ -358,3 +358,16 @@ Other than that, hack fun, and feel free to share any details you can about succ
 
 @ and the rest of the development team.
 
+## a dongle on the network
+
+`rflib.netdongle.NetRfCat` reaches a dongle over UDP instead of USB: each RfCat message is one datagram, the same bytes
+as on the USB endpoint, so everything above it (radio configuration, `RFxmit`, `RFrecv`, peek/poke) is unchanged.
+
+    from rflib.netdongle import NetRfCat
+    d = NetRfCat(host='192.0.2.10', port=5030)
+
+Tools written against `rflib.RfCat` (including `rfcat -r`) use it when the environment names the dongle:
+
+    RFCAT_NET=192.0.2.10:5030 rfcat -r
+
+USB control (EP0) requests have no network form; they are diagnostics for a dongle whose message loop has hung.

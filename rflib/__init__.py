@@ -5,6 +5,7 @@ from builtins import str
 from builtins import range
 import os as _os
 _fake_rcat_mode = (_os.environ.get('FAKE_RFCAT', '0').strip().lower() not in ('0', '', 'false', 'no'))
+_net_rfcat_mode = bool(_os.environ.get('RFCAT_NET', '').strip())
 
 # Import the real hardware classes (chipcon_nic defines RfCat, FHSSNIC, NICxx11).
 # FakeRfCat references rflib.RfCat as its base, so we import it lazily at the end
@@ -227,6 +228,10 @@ def interactive(idx=0, DongleClass=None, intro='', safemode=False):
         
         # Print status message  
         print("\n[FAKE_RFCAT MODE ENABLED] Using FakeRfCat instead of hardware")
+    elif _net_rfcat_mode:
+        # RfCat is already overridden in module scope to be NetRfCat
+        from rflib import RfCat as _NetCatRef
+        DongleClass = _NetCatRef
     elif DongleClass is None:
         from .chipcon_nic import RfCat as _DefaultCat
         DongleClass = _DefaultCat
@@ -309,6 +314,12 @@ if _fake_rcat_mode:
     # rebind the module-level name so downstream code (rfcat, ccspecan, scripts)
     # that does `from rflib import RfCat` gets the fake implementation.
     RfCat = FakeRfCat
+
+# RFCAT_NET=host[:port] override: the dongle is reached over UDP instead of USB
+# (see netdongle.py).  Same lazy import, for the same reason.
+elif _net_rfcat_mode:
+    from .netdongle import NetRfCat
+    RfCat = NetRfCat
 
 
 if __name__ == "__main__":
